@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Idea CRM</title>
+<style>
+  :root {
+    --bg: #0f1115;
+    --panel: #171a21;
+    --panel-2: #1e222b;
+    --line: #2a2f3a;
+    --text: #e7e9ee;
+    --muted: #9aa3b2;
+    --accent: #7dd3a8;
+    --accent-2: #5aa9e6;
+    --shadow: 0 6px 24px rgba(0,0,0,.35);
+    --radius: 12px;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text);
+    font: 15px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  }
+  header {
+    display: flex; align-items: center; gap: 16px;
+    padding: 16px 22px; border-bottom: 1px solid var(--line);
+    position: sticky; top: 0; background: rgba(15,17,21,.92);
+    backdrop-filter: blur(8px); z-index: 5;
+  }
+  header h1 { font-size: 18px; margin: 0; letter-spacing: .3px; }
+  header h1 .spark { color: var(--accent); }
+  header .sub { color: var(--muted); font-size: 13px; }
+  header .grow { flex: 1; }
+  input, textarea, button, select {
+    font: inherit; color: var(--text);
+  }
+  .search {
+    background: var(--panel-2); border: 1px solid var(--line);
+    border-radius: 999px; padding: 8px 14px; width: 240px; outline: none;
+  }
+  .search:focus { border-color: var(--accent-2); }
+  button {
+    cursor: pointer; border: 1px solid var(--line); background: var(--panel-2);
+    border-radius: 8px; padding: 8px 14px; transition: .15s;
+  }
+  button:hover { border-color: var(--accent-2); }
+  button.primary {
+    background: var(--accent); color: #0c0f0c; border-color: var(--accent);
+    font-weight: 600;
+  }
+  button.primary:hover { filter: brightness(1.07); }
+
+  .board {
+    display: flex; gap: 14px; padding: 20px; overflow-x: auto;
+    align-items: flex-start; min-height: calc(100vh - 70px);
+  }
+  .col {
+    background: var(--panel); border: 1px solid var(--line);
+    border-radius: var(--radius); width: 270px; min-width: 270px;
+    display: flex; flex-direction: column; max-height: calc(100vh - 110px);
+  }
+  .col.drag-over { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(125,211,168,.25); }
+  .col h2 {
+    font-size: 13px; margin: 0; padding: 12px 14px; letter-spacing: .4px;
+    border-bottom: 1px solid var(--line); display: flex; justify-content: space-between;
+    color: var(--muted); text-transform: uppercase; position: sticky; top: 0;
+  }
+  .col .count { background: var(--panel-2); border-radius: 999px; padding: 0 8px; font-size: 12px; }
+  .cards { padding: 10px; display: flex; flex-direction: column; gap: 10px; overflow-y: auto; }
+  .card {
+    background: var(--panel-2); border: 1px solid var(--line);
+    border-radius: 10px; padding: 12px; cursor: grab; transition: .12s;
+  }
+  .card:hover { border-color: var(--accent-2); transform: translateY(-1px); }
+  .card.dragging { opacity: .45; }
+  .card .title { font-weight: 600; margin-bottom: 4px; }
+  .card .summary { color: var(--muted); font-size: 13px; }
+  .card .meta { margin-top: 8px; display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+  .card .date { color: var(--muted); font-size: 12px; }
+  .tag { background: rgba(90,169,230,.16); color: var(--accent-2); font-size: 11px; padding: 1px 8px; border-radius: 999px; }
+  .empty-col { color: var(--muted); font-size: 12px; padding: 6px 4px; opacity: .6; }
+
+  /* drawer */
+  .scrim { position: fixed; inset: 0; background: rgba(0,0,0,.5); opacity: 0; pointer-events: none; transition: .2s; z-index: 9; }
+  .scrim.open { opacity: 1; pointer-events: auto; }
+  .drawer {
+    position: fixed; top: 0; right: 0; height: 100%; width: 540px; max-width: 92vw;
+    background: var(--panel); border-left: 1px solid var(--line); box-shadow: var(--shadow);
+    transform: translateX(100%); transition: .22s ease; z-index: 10; display: flex; flex-direction: column;
+  }
+  .drawer.open { transform: translateX(0); }
+  .drawer .dhead { padding: 18px 20px; border-bottom: 1px solid var(--line); display: flex; gap: 12px; align-items: flex-start; }
+  .drawer .dhead h2 { margin: 0; font-size: 18px; }
+  .drawer .dhead .folder { color: var(--muted); font-size: 12px; font-family: ui-monospace, monospace; }
+  .drawer .dbody { padding: 18px 20px; overflow-y: auto; }
+  .close-x { margin-left: auto; background: transparent; border: none; font-size: 20px; color: var(--muted); }
+
+  .section { margin-bottom: 22px; }
+  .section > h3 { font-size: 13px; text-transform: uppercase; letter-spacing: .4px; color: var(--muted); margin: 0 0 8px; }
+  .sacred {
+    border: 1px solid var(--line); border-left: 3px solid var(--accent);
+    background: var(--panel-2); border-radius: 8px; padding: 12px 14px; white-space: pre-wrap;
+  }
+  .sacred .lock { color: var(--accent); font-size: 11px; text-transform: uppercase; letter-spacing: .5px; display: block; margin-bottom: 6px; }
+  .md { background: var(--panel-2); border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; white-space: pre-wrap; font-size: 13px; color: var(--text); max-height: 260px; overflow-y: auto; }
+  .md.empty { color: var(--muted); font-style: italic; }
+
+  .field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 10px; }
+  .field label { font-size: 12px; color: var(--muted); }
+  .field input, .field textarea {
+    background: var(--panel-2); border: 1px solid var(--line); border-radius: 8px; padding: 9px 11px; outline: none;
+  }
+  .field input:focus, .field textarea:focus { border-color: var(--accent-2); }
+  textarea { resize: vertical; min-height: 70px; }
+  .row { display: flex; gap: 10px; }
+  .row > * { flex: 1; }
+  .status-pick { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 4px; }
+  .status-pick button { padding: 5px 10px; font-size: 13px; }
+  .status-pick button.active { border-color: var(--accent); background: rgba(125,211,168,.14); }
+  details summary { cursor: pointer; color: var(--accent-2); font-size: 13px; margin-bottom: 8px; }
+  .toast { position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%) translateY(20px); background: var(--panel-2); border: 1px solid var(--line); padding: 10px 16px; border-radius: 10px; box-shadow: var(--shadow); opacity: 0; pointer-events: none; transition: .2s; z-index: 20; }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  /* modal */
+  .modal { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; z-index: 12; }
+  .modal.open { display: flex; }
+  .modal .sheet { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; width: 520px; max-width: 92vw; box-shadow: var(--shadow); }
+  .modal .sheet h2 { margin: 0; padding: 18px 20px; border-bottom: 1px solid var(--line); font-size: 17px; }
+  .modal .sheet .content { padding: 18px 20px; }
+  .modal .sheet .actions { padding: 0 20px 18px; display: flex; gap: 10px; justify-content: flex-end; }
+  .hint { color: var(--muted); font-size: 12px; margin-top: 2px; }
+</style>
+</head>
+<body>
+<header>
+  <h1><span class="spark">✦</span> Idea CRM</h1>
+  <span class="sub">every idea gets a spot</span>
+  <span class="grow"></span>
+  <input class="search" id="search" placeholder="Search ideas…" autocomplete="off">
+  <button class="primary" id="new-btn">＋ New idea</button>
+</header>
+
+<main class="board" id="board"></main>
+
+<!-- detail drawer -->
+<div class="scrim" id="scrim"></div>
+<aside class="drawer" id="drawer">
+  <div class="dhead">
+    <div>
+      <h2 id="d-title">—</h2>
+      <div class="folder" id="d-folder"></div>
+    </div>
+    <button class="close-x" id="d-close">✕</button>
+  </div>
+  <div class="dbody" id="d-body"></div>
+</aside>
+
+<!-- new idea modal -->
+<div class="modal" id="modal">
+  <div class="sheet">
+    <h2>Capture a new idea</h2>
+    <div class="content">
+      <div class="field">
+        <label>Short title</label>
+        <input id="m-title" placeholder="Names the folder — not a rewrite of the idea">
+      </div>
+      <div class="field">
+        <label>The raw idea — in your exact words</label>
+        <textarea id="m-raw" rows="6" placeholder="Say it however it came out. This gets saved verbatim and never edited."></textarea>
+        <div class="hint">🌱 Stored exactly as written in <code>raw-idea.md</code>. The machine expands around it, never over it.</div>
+      </div>
+    </div>
+    <div class="actions">
+      <button id="m-cancel">Cancel</button>
+      <button class="primary" id="m-save">Plant it</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const $ = (s, r=document) => r.querySelector(s);
+const el = (t, props={}, kids=[]) => {
+  const n = document.createElement(t);
+  for (const [k,v] of Object.entries(props)) {
+    if (k === "class") n.className = v;
+    else if (k === "text") n.textContent = v;
+    else if (k === "html") n.innerHTML = v;
+    else if (k.startsWith("on")) n.addEventListener(k.slice(2), v);
+    else n.setAttribute(k, v);
+  }
+  for (const kid of [].concat(kids)) if (kid) n.append(kid);
+  return n;
+};
+const esc = s => (s||"").replace(/[&<>]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));
+
+let STATUSES = [], IDEAS = [], CURRENT = null;
+
+async function api(method, path, body) {
+  const opt = { method, headers: { "Content-Type": "application/json" } };
+  if (body) opt.body = JSON.stringify(body);
+  const r = await fetch(path, opt);
+  if (!r.ok) throw new Error((await r.json().catch(()=>({}))).error || r.statusText);
+  return r.status === 204 ? null : r.json();
+}
+
+function toast(msg) {
+  const t = $("#toast"); t.textContent = msg; t.classList.add("show");
+  clearTimeout(t._t); t._t = setTimeout(() => t.classList.remove("show"), 2200);
+}
+
+async function load() {
+  const meta = await api("GET", "/api/meta");
+  STATUSES = meta.statuses;
+  const data = await api("GET", "/api/ideas");
+  IDEAS = data.ideas;
+  render();
+}
+
+function render() {
+  const q = $("#search").value.trim().toLowerCase();
+  const board = $("#board"); board.innerHTML = "";
+  for (const st of STATUSES) {
+    const items = IDEAS.filter(i => i.status === st.key).filter(i =>
+      !q || (i.title + " " + i.summary + " " + i.tags.join(" ")).toLowerCase().includes(q));
+    const cards = el("div", { class: "cards" });
+    cards.dataset.status = st.key;
+    if (!items.length) cards.append(el("div", { class: "empty-col", text: "—" }));
+    for (const idea of items) cards.append(cardEl(idea));
+
+    const col = el("div", { class: "col" }, [
+      el("h2", {}, [ document.createTextNode(st.label),
+        el("span", { class: "count", text: String(items.length) }) ]),
+      cards,
+    ]);
+    col.dataset.status = st.key;
+    wireDrop(col, cards);
+    board.append(col);
+  }
+}
+
+function cardEl(idea) {
+  const meta = el("div", { class: "meta" });
+  meta.append(el("span", { class: "date", text: idea.created || "" }));
+  for (const t of idea.tags.slice(0, 3)) meta.append(el("span", { class: "tag", text: t }));
+  const card = el("div", { class: "card", draggable: "true", title: "Drag to restage · click to open" }, [
+    el("div", { class: "title", text: idea.title }),
+    idea.summary ? el("div", { class: "summary", text: idea.summary }) : null,
+    meta,
+  ]);
+  card.dataset.folder = idea.folder;
+  card.addEventListener("dragstart", e => {
+    card.classList.add("dragging");
+    e.dataTransfer.setData("text/folder", idea.folder);
+    e.dataTransfer.effectAllowed = "move";
+  });
+  card.addEventListener("dragend", () => card.classList.remove("dragging"));
+  card.addEventListener("click", () => openDrawer(idea.folder));
+  return card;
+}
+
+function wireDrop(col, cards) {
+  col.addEventListener("dragover", e => { e.preventDefault(); col.classList.add("drag-over"); });
+  col.addEventListener("dragleave", () => col.classList.remove("drag-over"));
+  col.addEventListener("drop", async e => {
+    e.preventDefault(); col.classList.remove("drag-over");
+    const folder = e.dataTransfer.getData("text/folder");
+    const status = col.dataset.status;
+    const idea = IDEAS.find(i => i.folder === folder);
+    if (!idea || idea.status === status) return;
+    idea.status = status; render();
+    try { await api("PATCH", `/api/ideas/${folder}`, { status }); toast("Moved to " + status); }
+    catch (err) { toast("Failed: " + err.message); load(); }
+  });
+}
+
+/* ---------- detail drawer ---------- */
+async function openDrawer(folder) {
+  const d = await api("GET", `/api/ideas/${folder}`);
+  CURRENT = d;
+  $("#d-title").textContent = d.title;
+  $("#d-folder").textContent = "ideas/" + d.folder;
+  const body = $("#d-body"); body.innerHTML = "";
+
+  // status picker
+  const pick = el("div", { class: "status-pick" });
+  for (const st of STATUSES) {
+    const b = el("button", { text: st.label, class: st.key === d.status ? "active" : "",
+      onclick: async () => {
+        await api("PATCH", `/api/ideas/${folder}`, { status: st.key });
+        d.status = st.key; const idea = IDEAS.find(i=>i.folder===folder); if (idea) idea.status = st.key;
+        [...pick.children].forEach(c => c.classList.toggle("active", c.textContent === st.label));
+        render(); toast("Status updated");
+      } });
+    pick.append(b);
+  }
+  body.append(section("Status", pick));
+
+  // editable meta
+  const summary = el("textarea", { rows: "2" }); summary.value = d.summary || "";
+  const tags = el("input", { value: d.tags.join(", "), placeholder: "comma, separated" });
+  const leftoff = el("textarea", { rows: "2" }); leftoff.value = d.leftoff || "";
+  const saveMeta = el("button", { class: "primary", text: "Save details", onclick: async () => {
+    const res = await api("PATCH", `/api/ideas/${folder}`, {
+      summary: summary.value, tags: tags.value.split(",").map(s=>s.trim()).filter(Boolean), leftoff: leftoff.value });
+    Object.assign(d, res); const idea = IDEAS.find(i=>i.folder===folder); if (idea) Object.assign(idea, res);
+    render(); toast("Saved");
+  }});
+  const metaWrap = el("div", {}, [
+    field("Summary", summary), field("Tags", tags), field("Where I left off", leftoff), saveMeta,
+  ]);
+  body.append(section("Details", metaWrap));
+
+  // raw idea — sacred, read only
+  const raw = stripFront(d.files["raw-idea"]);
+  body.append(section("Raw idea", el("div", { class: "sacred" }, [
+    el("span", { class: "lock", text: "🌱 sacred · captured verbatim · read-only" }),
+    document.createTextNode(raw),
+  ])));
+
+  // findings / conclusions / sources with add-forms
+  body.append(logSection("Findings", "findings", d.files["findings"], folder, [
+    ["headline", "Headline", "input"], ["body", "What you found", "textarea"],
+  ]));
+  body.append(logSection("Conclusions", "conclusions", d.files["conclusions"], folder, [
+    ["headline", "The decision", "input"], ["body", "Reasoning", "textarea"],
+  ]));
+  body.append(logSection("Sources", "sources", d.files["sources"], folder, [
+    ["label", "Label", "input"], ["url", "URL", "input"], ["note", "Why it matters (optional)", "input"],
+  ]));
+
+  $("#drawer").classList.add("open"); $("#scrim").classList.add("open");
+}
+
+function section(title, node) {
+  return el("div", { class: "section" }, [ el("h3", { text: title }), node ]);
+}
+function field(label, input) {
+  return el("div", { class: "field" }, [ el("label", { text: label }), input ]);
+}
+function stripFront(md) {
+  // drop the leading "# Raw idea" heading and HTML comment, show the spark
+  let t = (md||"").replace(/^#.*$/m, "").replace(/<!--[\s\S]*?-->/, "").trim();
+  return t || "(empty)";
+}
+function cleanBody(md) {
+  let t = (md||"").replace(/<!--[\s\S]*?-->/g, "").replace(/^#.*$/m, "").trim();
+  return t;
+}
+
+function logSection(title, kind, md, folder, fields) {
+  const body = cleanBody(md);
+  const view = el("div", { class: "md" + (body ? "" : " empty") , text: body || "Nothing here yet." });
+  const inputs = {};
+  const form = el("div");
+  for (const [key, label, type] of fields) {
+    const inp = el(type === "textarea" ? "textarea" : "input", { placeholder: label });
+    inputs[key] = inp; form.append(field(label, inp));
+  }
+  const submit = el("button", { class: "primary", text: "Add " + title.replace(/s$/, "").toLowerCase(),
+    onclick: async () => {
+      const payload = {}; for (const k in inputs) payload[k] = inputs[k].value;
+      const need = kind === "sources" ? payload.label && payload.url : payload.headline && payload.body;
+      if (!need) { toast("Fill in the required fields"); return; }
+      try {
+        await api("POST", `/api/ideas/${folder}/${kind}`, payload);
+        const fresh = await api("GET", `/api/ideas/${folder}`);
+        view.textContent = cleanBody(fresh.files[kind]) || "Nothing here yet.";
+        view.classList.toggle("empty", !cleanBody(fresh.files[kind]));
+        for (const k in inputs) inputs[k].value = "";
+        toast(title + " added");
+      } catch (err) { toast("Failed: " + err.message); }
+    }});
+  const add = el("details", {}, [ el("summary", { text: "＋ Add " + title.toLowerCase() }), form, submit ]);
+  return section(title, el("div", {}, [ view, add ]));
+}
+
+function closeDrawer() { $("#drawer").classList.remove("open"); $("#scrim").classList.remove("open"); }
+
+/* ---------- new idea modal ---------- */
+function openModal() { $("#modal").classList.add("open"); $("#m-title").focus(); }
+function closeModal() { $("#modal").classList.remove("open"); $("#m-title").value = ""; $("#m-raw").value = ""; }
+async function saveIdea() {
+  const title = $("#m-title").value.trim(), raw = $("#m-raw").value.trim();
+  if (!title || !raw) { toast("Give it a title and the raw idea"); return; }
+  try {
+    const res = await api("POST", "/api/ideas", { title, raw });
+    closeModal(); await load(); toast("Planted 🌱"); openDrawer(res.folder);
+  } catch (err) { toast("Failed: " + err.message); }
+}
+
+/* ---------- wiring ---------- */
+$("#new-btn").addEventListener("click", openModal);
+$("#m-cancel").addEventListener("click", closeModal);
+$("#m-save").addEventListener("click", saveIdea);
+$("#d-close").addEventListener("click", closeDrawer);
+$("#scrim").addEventListener("click", closeDrawer);
+$("#search").addEventListener("input", render);
+document.addEventListener("keydown", e => {
+  if (e.key === "Escape") { closeModal(); closeDrawer(); }
+  if (e.key === "n" && !/input|textarea/i.test(document.activeElement.tagName)) openModal();
+});
+
+load().catch(err => toast("Load failed: " + err.message));
+</script>
+</body>
+</html>

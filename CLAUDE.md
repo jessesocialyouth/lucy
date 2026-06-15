@@ -34,6 +34,15 @@ scripts/new-idea.sh "Short title" "the user's exact words, verbatim"
 It creates the dated folder from `ideas/_TEMPLATE/`, writes the raw idea
 untouched, and registers it in `ideas/INDEX.md`.
 
+## The front end (Idea CRM)
+
+There's an optional web app — a Kanban-style CRM over the idea folders. Launch
+it with `scripts/serve.sh` (pure Python stdlib, served at `http://127.0.0.1:8000`).
+It reads/writes the same markdown files: drag cards to change status, capture new
+ideas (via `new-idea.sh`), and append findings/conclusions/sources. It has **no**
+route that writes `raw-idea.md` — the raw idea is read-only there by design. Code
+lives in `web/app.py` (server + JSON API) and `web/static/index.html` (the UI).
+
 ## Principles
 
 - **Capture beats polish.** Make it frictionless to get an idea in.

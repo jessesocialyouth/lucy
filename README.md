@@ -55,6 +55,32 @@ whole folder, reminds you where you left off, and helps you add findings, log
 conclusions, or gather sources — always appending, never rewriting your raw
 idea.
 
+## The front end — Idea CRM
+
+Prefer a visual workspace? There's a tiny, dependency-free web app that turns
+your idea folders into a CRM-style Kanban board.
+
+```bash
+scripts/serve.sh          # then open http://127.0.0.1:8000
+# or: scripts/serve.sh 9000   to pick a port
+```
+
+It's pure Python standard library — nothing to install. What you can do:
+
+- **See every idea as a board**, with columns for each status
+  (🌱 seed → 🌿 growing → 🌳 mature → 🧊 parked → ✅ acted-on).
+- **Drag a card** between columns to restage it — the change is written straight
+  back into the idea's `README.md` and `ideas/INDEX.md`.
+- **Capture a new idea** from the "＋ New idea" button (or press `n`); it
+  scaffolds the folder via `new-idea.sh`, so the raw idea is saved verbatim.
+- **Open any card** to read its files and append findings, conclusions, or
+  sources, plus edit the summary, tags, and "where I left off" note.
+- **Search** across titles, summaries, and tags.
+
+The raw idea stays sacred here too: the app shows it read-only and has no way to
+overwrite it. Everything the CRM writes lands in the other files — the same
+markdown you'd edit by hand, so nothing is locked into the app.
+
 ## The philosophy
 
 - **Capture beats polish.** A half-formed idea written down beats a perfect one
